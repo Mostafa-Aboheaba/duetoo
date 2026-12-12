@@ -110,6 +110,12 @@ class TouchInjector {
         
         scrollEvent?.post(tap: .cghidEventTap)
     }
+
+    /// Releases a held mouse button so a View-only downgrade cannot leave a drag stuck.
+    func releaseIfDragging() {
+        guard isDragging else { return }
+        handleTouchUp(at: lastPosition)
+    }
 }
 
 // MARK: - Multi-touch Support

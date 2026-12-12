@@ -46,7 +46,7 @@ final class TouchPacketTests: XCTestCase {
 
     func testHelloAndATouchInTheSameBuffer() {
         let hello = HelloMessage(
-            version: 1,
+            version: 2,
             widthPx: 1920,
             heightPx: 1200,
             densityDpi: 220,
@@ -54,6 +54,8 @@ final class TouchPacketTests: XCTestCase {
         )
         var bytes = Handshake.encodeHello(hello)
         bytes.append(touch(type: 0, x: 0.5, y: 0.5, pressure: 1))
+        // Legacy InboundSession still ACKs immediately; HostSession is the
+        // gated path. Keep this framing smoke test on version 2 HELLO bytes.
         let session = InboundSession()
         let first = session.receive(bytes)
         XCTAssertEqual([UInt8](first.reply!.prefix(4)), [0x48, 0x41, 0x43, 0x4B])

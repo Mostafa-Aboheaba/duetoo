@@ -1,5 +1,13 @@
 package com.dutoo.dutoo
 
+import com.dutoo.dutoo.protocol.AuthFrames
+import com.dutoo.dutoo.protocol.ClientAuthMachine
+import com.dutoo.dutoo.protocol.DeviceKeyStore
+import com.dutoo.dutoo.protocol.DevicePermission
+import com.dutoo.dutoo.protocol.HostPinStore
+import com.dutoo.dutoo.protocol.HostStreamParser
+import com.dutoo.dutoo.protocol.PairingUiState
+import com.dutoo.dutoo.protocol.PermissionPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.DataInputStream
@@ -8,17 +16,34 @@ import java.net.Socket
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-class NetworkClient(private val hostAndPort: String) {
+/**
+ * TCP client. Production call sites must pass Keystore + Prefs stores via
+ * [com.dutoo.dutoo.protocol.NetworkClients.production]. Soft stores are test-only.
+ */
+class NetworkClient(
+    private val hostAndPort: String,
+    private val deviceKeys: DeviceKeyStore,
+    private val hostPins: HostPinStore,
+    private val deviceName: String
+) {
+    /** Expose store types for production-path assertions. */
+    val deviceKeyStoreType: Class<out DeviceKeyStore> get() = deviceKeys.javaClass
+    val hostPinStoreType: Class<out HostPinStore> get() = hostPins.javaClass
 
     private var socket: Socket? = null
     private var inputStream: DataInputStream? = null
     private var outputStream: DataOutputStream? = null
+    private var auth: ClientAuthMachine? = null
 
     @Volatile
     private var isConnected = false
 
     @Volatile
     private var closed = false
+
+    @Volatile
+    var pairingUi: PairingUiState? = null
+        private set
 
     suspend fun testConnection(): Boolean = withContext(Dispatchers.IO) {
         try {
@@ -35,7 +60,8 @@ class NetworkClient(private val hostAndPort: String) {
     suspend fun connect(
         hello: HelloMessage,
         onConfigured: (HandshakeReply.Config) -> Unit,
-        onVideoFrame: (ByteArray) -> Unit
+        onVideoFrame: (ByteArray) -> Unit,
+        onPairingUi: (PairingUiState) -> Unit = {}
     ) = withContext(Dispatchers.IO) {
         val (host, port) = parseHostPort()
 
@@ -57,24 +83,71 @@ class NetworkClient(private val hostAndPort: String) {
             outputStream = output
         }
 
-        outputStream!!.write(Handshake.encodeHello(hello))
-        outputStream!!.flush()
-        val config = readHandshake()
-        if (closed) {
-            disconnect()
-            return@withContext
+        val machine = ClientAuthMachine(
+            keys = deviceKeys,
+            pins = hostPins,
+            deviceName = deviceName,
+            hostAddress = host
+        )
+        auth = machine
+        val start = machine.start(hello.copy(version = 2))
+        writeAll(start.framesToSend)
+        start.ui?.let {
+            pairingUi = it
+            onPairingUi(it)
         }
-        isConnected = true
-        onConfigured(config)
 
-        val frames = VideoFrameBuffer()
+        val parser = HostStreamParser()
         val chunk = ByteArray(64 * 1024)
-        while (isConnected && !closed) {
+        var configured = false
+        while (!closed) {
             try {
                 val count = inputStream!!.read(chunk)
                 if (count < 0) break
-                for (frame in frames.append(chunk.copyOf(count))) {
-                    onVideoFrame(frame)
+                val demux = parser.append(chunk.copyOf(count))
+                for (frame in demux.controlFrames) {
+                    val out = machine.onControlFrame(frame)
+                    writeAll(out.framesToSend)
+                    out.ui?.let {
+                        pairingUi = it
+                        onPairingUi(it)
+                    }
+                    if (out.abort) {
+                        disconnect()
+                        return@withContext
+                    }
+                }
+                when (val hs = demux.handshake) {
+                    is HandshakeReply.Config -> {
+                        val out = machine.onHack(hs)
+                        out.ui?.let {
+                            pairingUi = it
+                            onPairingUi(it)
+                        }
+                        if (out.abort) {
+                            disconnect()
+                            return@withContext
+                        }
+                        if (!configured) {
+                            configured = true
+                            isConnected = true
+                            onConfigured(hs)
+                        }
+                    }
+                    is HandshakeReply.Error -> {
+                        val out = machine.onHerr(hs.code)
+                        out.ui?.let {
+                            pairingUi = it
+                            onPairingUi(it)
+                        }
+                        throw java.io.IOException(AuthFrames.herrMessage(hs.code))
+                    }
+                    null -> Unit
+                }
+                if (configured) {
+                    for (video in demux.videoFrames) {
+                        onVideoFrame(video)
+                    }
                 }
             } catch (e: Exception) {
                 if (isConnected && !closed) {
@@ -85,43 +158,31 @@ class NetworkClient(private val hostAndPort: String) {
         }
     }
 
-    private fun readHandshake(): HandshakeReply.Config {
-        val magic = inputStream!!.readInt()
-        val packet = ByteBuffer.allocate(13).order(ByteOrder.BIG_ENDIAN)
-        packet.putInt(magic)
-        when (magic) {
-            0x4841434B -> {
-                val rest = ByteArray(9)
-                inputStream!!.readFully(rest)
-                packet.put(rest)
-                val reply = Handshake.decodeReply(packet.array())
-                if (reply is HandshakeReply.Config) return reply
-                throw java.io.IOException("Mac sent a CONFIG the tablet could not read")
-            }
-            0x48455252 -> {
-                val rest = ByteArray(4)
-                inputStream!!.readFully(rest)
-                packet.put(rest)
-                val code = (Handshake.decodeReply(packet.array()) as? HandshakeReply.Error)?.code
-                throw java.io.IOException("Mac rejected the handshake (code $code)")
-            }
-            else -> throw java.io.IOException("Mac did not answer the handshake")
+    private fun writeAll(frames: List<ByteArray>) {
+        val out = outputStream ?: return
+        for (frame in frames) {
+            out.write(frame)
         }
+        out.flush()
     }
 
     fun writeTouch(event: TouchEvent) {
         if (!isConnected || closed || outputStream == null) return
+        val permission = auth?.currentPermission ?: DevicePermission.VIEW_ONLY
+        if (!PermissionPolicy.shouldSendTouches(permission)) return
 
         try {
             val buffer = ByteBuffer.allocate(13)
             buffer.order(ByteOrder.BIG_ENDIAN)
 
-            buffer.put(when (event.type) {
-                TouchEventType.DOWN -> 0
-                TouchEventType.MOVE -> 1
-                TouchEventType.UP -> 2
-                TouchEventType.SCROLL -> 3
-            })
+            buffer.put(
+                when (event.type) {
+                    TouchEventType.DOWN -> 0
+                    TouchEventType.MOVE -> 1
+                    TouchEventType.UP -> 2
+                    TouchEventType.SCROLL -> 3
+                }
+            )
 
             buffer.putFloat(event.x)
             buffer.putFloat(event.y)
@@ -140,7 +201,6 @@ class NetworkClient(private val hostAndPort: String) {
         isConnected = false
 
         try {
-            // Closing streams unblocks a blocked read() in connect().
             inputStream?.close()
             outputStream?.close()
             socket?.close()

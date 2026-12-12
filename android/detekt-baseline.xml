@@ -2,30 +2,36 @@
 <SmellBaseline>
   <ManuallySuppressedIssues></ManuallySuppressedIssues>
   <CurrentIssues>
+    <ID>ArgumentListWrapping:ClientAuthMachine.kt$ClientAuthMachine$( K, T, accept.permission, accept.trusted )</ID>
     <ID>ArgumentListWrapping:HandshakeTest.kt$HandshakeTest$( 0x48, 0x45, 0x52, 0x52, 0x00, 0x01, 0x00, 0x01 )</ID>
-    <ID>ArgumentListWrapping:NetworkClient.kt$NetworkClient$(when (event.type) { TouchEventType.DOWN -&gt; 0 TouchEventType.MOVE -&gt; 1 TouchEventType.UP -&gt; 2 TouchEventType.SCROLL -&gt; 3 })</ID>
     <ID>ComplexCondition:VideoDecoder.kt$VideoDecoder$data[i] == 0.toByte() &amp;&amp; data[i + 1] == 0.toByte() &amp;&amp; data[i + 2] == 0.toByte() &amp;&amp; data[i + 3] == 1.toByte()</ID>
     <ID>ComplexCondition:VideoDecoder.kt$VideoDecoder$data[i] == 0.toByte() &amp;&amp; data[i + 1] == 0.toByte() &amp;&amp; data[i + 2] == 0.toByte() &amp;&amp; data[i + 3] == 1.toByte() &amp;&amp; i + 4 &lt; data.size</ID>
     <ID>ComplexCondition:VideoDecoder.kt$VideoDecoder$data[nextStart] == 0.toByte() &amp;&amp; data[nextStart + 1] == 0.toByte() &amp;&amp; data[nextStart + 2] == 0.toByte() &amp;&amp; data[nextStart + 3] == 1.toByte()</ID>
     <ID>ComplexCondition:VideoLayout.kt$VideoLayout$viewW &lt;= 0 || viewH &lt;= 0 || videoW &lt;= 0 || videoH &lt;= 0</ID>
-    <ID>CyclomaticComplexMethod:Handshake.kt$AvcProfileMap$fun levelIdc(androidLevel: Int): Int</ID>
-    <ID>Indentation:DisplayActivity.kt$DisplayActivity$ </ID>
+    <ID>CyclomaticComplexMethod:HostStreamParser.kt$HostStreamParser$fun append(chunk: ByteArray): Result</ID>
+    <ID>CyclomaticComplexMethod:NetworkClient.kt$NetworkClient$suspend fun connect( hello: HelloMessage, onConfigured: (HandshakeReply.Config) -&gt; Unit, onVideoFrame: (ByteArray) -&gt; Unit, onPairingUi: (PairingUiState) -&gt; Unit = {} )</ID>
+    <ID>ImportOrdering:PairingVectorTest.kt$import org.junit.Assert.assertArrayEquals import org.junit.Assert.assertEquals import org.junit.Assert.assertTrue import org.junit.Test import org.json.JSONObject import java.io.File</ID>
+    <ID>LongMethod:NetworkClient.kt$NetworkClient$suspend fun connect( hello: HelloMessage, onConfigured: (HandshakeReply.Config) -&gt; Unit, onVideoFrame: (ByteArray) -&gt; Unit, onPairingUi: (PairingUiState) -&gt; Unit = {} )</ID>
     <ID>LoopWithTooManyJumpStatements:AvcCapabilities.kt$AvcCapabilities$for</ID>
+    <ID>LoopWithTooManyJumpStatements:HostStreamParser.kt$HostStreamParser$while</ID>
     <ID>LoopWithTooManyJumpStatements:NetworkClient.kt$NetworkClient$while</ID>
+    <ID>LoopWithTooManyJumpStatements:NetworkClients.kt$DeviceNameSanitizer$for</ID>
     <ID>LoopWithTooManyJumpStatements:VideoFrameBuffer.kt$VideoFrameBuffer$while</ID>
+    <ID>MultiLineIfElse:PairingCrypto.kt$PairingCrypto$value</ID>
     <ID>NestedBlockDepth:VideoDecoder.kt$VideoDecoder$private fun extractSPSAndPPS(data: ByteArray): Pair&lt;ByteArray?, ByteArray?&gt;</ID>
-    <ID>NoBlankLineBeforeRbrace:DisplayActivity.kt$DisplayActivity$ </ID>
     <ID>NoBlankLineBeforeRbrace:VideoDecoder.kt$VideoDecoder$ </ID>
     <ID>NoEmptyFirstLineInMethodBlock:VideoDecoder.kt$VideoDecoder$ </ID>
     <ID>NoTrailingSpaces:DiscoveryService.kt$DiscoveryService$ </ID>
     <ID>NoTrailingSpaces:DiscoveryService.kt$DiscoveryService.&lt;no name provided&gt;$ </ID>
     <ID>NoTrailingSpaces:DiscoveryService.kt$DiscoveryService.&lt;no name provided&gt;.&lt;no name provided&gt;$ </ID>
-    <ID>NoTrailingSpaces:DisplayActivity.kt$DisplayActivity$ </ID>
     <ID>NoTrailingSpaces:MainActivity.kt$MainActivity$ </ID>
-    <ID>NoTrailingSpaces:NetworkClient.kt$NetworkClient$ </ID>
     <ID>NoTrailingSpaces:SetupActivity.kt$SetupActivity$ </ID>
     <ID>NoTrailingSpaces:TouchHandler.kt$TouchHandler$ </ID>
     <ID>NoTrailingSpaces:VideoDecoder.kt$VideoDecoder$ </ID>
+    <ID>ReturnCount:AuthFrames.kt$AuthFrames$fun decode(data: ByteArray): Decode</ID>
+    <ID>ReturnCount:ClientAuthMachine.kt$ClientAuthMachine$private fun onAccept(payload: ByteArray): ClientAuthOutput</ID>
+    <ID>ReturnCount:ClientAuthMachine.kt$ClientAuthMachine$private fun onChallenge(payload: ByteArray): ClientAuthOutput</ID>
+    <ID>ReturnCount:ClientAuthMachine.kt$ClientAuthMachine$private fun onOffer(payload: ByteArray): ClientAuthOutput</ID>
     <ID>SpacingBetweenDeclarationsWithComments:BrandLockup.kt$BrandLockupSettle.CROSSFADE$/** Hold frame differs enough that a short cross-fade hides the jump. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:CableLink.kt$CableReceiverMode.EXPORTED$/** API 33+ must export the receiver to receive the system USB_STATE sticky. */</ID>
     <ID>SwallowedException:DiscoveryService.kt$DiscoveryService$e: Exception</ID>
@@ -38,11 +44,17 @@
     <ID>TooGenericExceptionCaught:VideoDecoder.kt$VideoDecoder$e: Exception</ID>
     <ID>TooGenericExceptionCaught:VideoDecoder.kt$VideoDecoder$first: Exception</ID>
     <ID>TooGenericExceptionThrown:VideoDecoder.kt$VideoDecoder$throw RuntimeException("Failed to create decoder: ${e.message}", e)</ID>
+    <ID>VariableNaming:ClientAuthMachine.kt$ClientAuthMachine$val K = PairingCrypto.sessionKey(z, nonceC, offer.nonceH)</ID>
+    <ID>VariableNaming:ClientAuthMachine.kt$ClientAuthMachine$val K = sessionKey ?: return fail("no session key")</ID>
+    <ID>VariableNaming:ClientAuthMachine.kt$ClientAuthMachine$val T = PairingCrypto.transcript(identPayload, payload, ephPub)</ID>
+    <ID>VariableNaming:ClientAuthMachine.kt$ClientAuthMachine$val T = transcript ?: return fail("no transcript")</ID>
     <ID>VariableNaming:DiscoveryService.kt$DiscoveryService$private val SERVICE_TYPE = "_duetoo._tcp"</ID>
     <ID>VariableNaming:VideoDecoder.kt$VideoDecoder$private val TIMEOUT_US = 10_000L</ID>
+    <ID>Wrapping:AuthFrames.kt$AuthFrames.Ident.Companion$;</ID>
+    <ID>Wrapping:AuthFrames.kt$AuthFrames.Offer.Companion$;</ID>
     <ID>Wrapping:DiscoveryService.kt$DiscoveryService.&lt;no name provided&gt;$(</ID>
     <ID>Wrapping:DiscoveryService.kt$DiscoveryService.&lt;no name provided&gt;$(serviceInfo, object : NsdManager.ResolveListener { override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) { // Resolution failed } override fun onServiceResolved(serviceInfo: NsdServiceInfo) { val host = serviceInfo.host.hostAddress val port = serviceInfo.port if (host != null) { hosts.add("$host:$port") } } })</ID>
-    <ID>Wrapping:NetworkClient.kt$NetworkClient$(</ID>
+    <ID>Wrapping:PairingCrypto.kt$PairingCrypto$;</ID>
     <ID>Wrapping:VideoDecoder.kt$VideoDecoder$(</ID>
   </CurrentIssues>
 </SmellBaseline>

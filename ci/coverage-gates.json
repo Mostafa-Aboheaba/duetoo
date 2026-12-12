@@ -47,7 +47,18 @@
             "com.dutoo.dutoo.CableButtonDecision*",
             "com.dutoo.dutoo.HomeLayoutPolicy*",
             "com.dutoo.dutoo.AnimationStopFinder*",
-            "com.dutoo.dutoo.AnimationPlayback*"
+            "com.dutoo.dutoo.AnimationPlayback*",
+            "com.dutoo.dutoo.protocol.AuthFrames*",
+            "com.dutoo.dutoo.protocol.PairingCrypto*",
+            "com.dutoo.dutoo.protocol.ClientAuthMachine*",
+            "com.dutoo.dutoo.protocol.HostStreamParser*",
+            "com.dutoo.dutoo.protocol.PermissionPolicy*",
+            "com.dutoo.dutoo.protocol.DevicePermission*",
+            "com.dutoo.dutoo.protocol.PairingUiState*",
+            "com.dutoo.dutoo.protocol.ClientAuthState*",
+            "com.dutoo.dutoo.protocol.ClientAuthOutput*",
+            "com.dutoo.dutoo.protocol.SoftDeviceKeyStore*",
+            "com.dutoo.dutoo.protocol.InMemoryHostPinStore*"
           ],
           "file_globs": [
             "**/Handshake.kt",
@@ -59,10 +70,18 @@
             "**/CableLink.kt",
             "**/HomeLayoutPolicy.kt",
             "**/AnimationStopFinder.kt",
-            "**/AnimationPlayback.kt"
+            "**/AnimationPlayback.kt",
+            "**/protocol/AuthFrames.kt",
+            "**/protocol/PairingCrypto.kt",
+            "**/protocol/ClientAuthMachine.kt",
+            "**/protocol/HostStreamParser.kt",
+            "**/protocol/PermissionPolicy.kt",
+            "**/protocol/InMemoryStores.kt",
+            "**/protocol/fixtures/**",
+            "protocol/fixtures/**"
           ],
           "enforce_absolute_90": false,
-          "notes": "Android gated domain/protocol set: 10 files from docs/testing.md plus TouchCoalescer.kt (docs/testing.md is not present in Duetoo-app/duetoo on origin/dev; list confirmed from implementer instruction and all 10 files exist on this branch). Remeasured 86.45% — absolute 90% not enabled (< 90%)."
+          "notes": "Spec 012: gated protocol layer extended with AuthFrames/PairingCrypto/ClientAuthMachine/HostStreamParser/PermissionPolicy. protocol/fixtures treated as code for path filters."
         },
         {
           "name": "app",

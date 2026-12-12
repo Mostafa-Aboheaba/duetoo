@@ -13,9 +13,13 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.dutoo.dutoo.protocol.NetworkClients
+import com.dutoo.dutoo.protocol.PrefsHostPinStore
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : AppCompatActivity() {
     
@@ -24,6 +28,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var scanQrButton: MaterialButton
     private lateinit var autoDiscoverButton: MaterialButton
     private lateinit var cableButton: MaterialButton
+    private lateinit var forgetMacButton: MaterialButton
     private lateinit var progressBar: ProgressBar
     private lateinit var statusLine: TextView
     private var cableAdb = false
@@ -50,6 +55,7 @@ class MainActivity : AppCompatActivity() {
         scanQrButton = findViewById(R.id.scanQrButton)
         autoDiscoverButton = findViewById(R.id.autoDiscoverButton)
         cableButton = findViewById(R.id.cableButton)
+        forgetMacButton = findViewById(R.id.forgetMacButton)
         progressBar = findViewById(R.id.progressBar)
         statusLine = findViewById(R.id.statusLine)
         
@@ -80,6 +86,11 @@ class MainActivity : AppCompatActivity() {
                 remember = false,
                 failureMessage = getString(R.string.cable_tunnel)
             )
+        }
+
+        forgetMacButton.setOnClickListener {
+            PrefsHostPinStore(this).forgetAll()
+            Toast.makeText(this, R.string.forgot_this_mac, Toast.LENGTH_SHORT).show()
         }
         
         // Load saved IP
@@ -158,11 +169,13 @@ class MainActivity : AppCompatActivity() {
         // Show progress
         setLoading(true)
         
-        // Test connection
+        // Test connection (construct Keystore client off main)
         lifecycleScope.launch {
             try {
-                val client = NetworkClient(host)
-                val connected = client.testConnection()
+                val connected = withContext(Dispatchers.IO) {
+                    val client = NetworkClients.production(host, this@MainActivity)
+                    client.testConnection()
+                }
                 
                 if (connected) {
                     // Start display activity

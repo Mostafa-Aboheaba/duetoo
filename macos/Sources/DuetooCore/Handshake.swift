@@ -1,6 +1,6 @@
 import Foundation
 
-public struct AvcProfile: Equatable {
+public struct AvcProfile: Equatable, Sendable {
     public var profile: UInt8
     public var level: UInt8
 
@@ -10,7 +10,7 @@ public struct AvcProfile: Equatable {
     }
 }
 
-public struct HelloMessage: Equatable {
+public struct HelloMessage: Equatable, Sendable {
     public var version: UInt16
     public var widthPx: Int
     public var heightPx: Int
@@ -32,7 +32,7 @@ public struct HelloMessage: Equatable {
     }
 }
 
-public struct HelloAck: Equatable {
+public struct HelloAck: Equatable, Sendable {
     public var version: UInt16
     public var widthPx: UInt16
     public var heightPx: UInt16
@@ -57,7 +57,7 @@ public struct HelloAck: Equatable {
     }
 }
 
-public enum HandshakeReply: Equatable {
+public enum HandshakeReply: Equatable, Sendable {
     case ack(HelloAck)
     case error(code: UInt16)
 }
@@ -100,11 +100,13 @@ public enum ChosenProfile: Equatable {
 }
 
 public enum Handshake {
-    public static let version: UInt16 = 1
+    public static let version: UInt16 = 2
     public static let helloMagic: UInt32 = 0x48454C4F
     public static let ackMagic: UInt32 = 0x4841434B
     public static let errorMagic: UInt32 = 0x48455252
     public static let unsupportedVersion: UInt16 = 1
+    /// Legacy HELLO v1 is hard-rejected (no silent downgrade).
+    public static let authRequired: UInt16 = 2
 
     public static func encodeHello(_ hello: HelloMessage) -> Data {
         var data = Data()
@@ -157,7 +159,12 @@ public enum Handshake {
     }
 
     public static func negotiate(_ hello: HelloMessage) -> HandshakeReply {
-        guard hello.version == version else { return .error(code: unsupportedVersion) }
+        if hello.version == 1 {
+            return .error(code: authRequired)
+        }
+        guard hello.version == version else {
+            return .error(code: unsupportedVersion)
+        }
         let plan = DisplayPlan.matching(widthPx: hello.widthPx, heightPx: hello.heightPx)
         let chosen = choose(hello.profiles)
         return .ack(HelloAck(

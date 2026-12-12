@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="sharedpref" path="duetoo_device_v2.xml" />
+    <exclude domain="sharedpref" path="duetoo_pinned_hosts_v2.xml" />
+</full-backup-content>

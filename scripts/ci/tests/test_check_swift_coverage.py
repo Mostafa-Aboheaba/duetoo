@@ -475,10 +475,11 @@ class AndroidGatedHelperTests(unittest.TestCase):
         spec.loader.exec_module(mod)
         return mod
 
-    def test_diff_cover_include_args_keeps_all_ten_globs(self) -> None:
+    def test_diff_cover_include_args_keeps_all_gated_globs(self) -> None:
         mod = self._load()
         globs = mod.gated_file_globs(self.GATES)
-        self.assertEqual(len(globs), 10)
+        # Spec 010 baseline (10) + Spec 012 protocol/fixture globs.
+        self.assertEqual(len(globs), 18)
         args = mod.diff_cover_include_args(globs)
         # Exactly one --include, followed by every glob (diff-cover store+nargs=+)
         self.assertEqual(args[0], "--include")
@@ -486,6 +487,9 @@ class AndroidGatedHelperTests(unittest.TestCase):
         self.assertEqual(args[1:], globs)
         self.assertIn("**/Handshake.kt", args)
         self.assertIn("**/AnimationPlayback.kt", args)
+        self.assertIn("**/protocol/AuthFrames.kt", args)
+        self.assertIn("**/protocol/ClientAuthMachine.kt", args)
+        self.assertIn("protocol/fixtures/**", args)
 
     def test_diff_cover_include_args_rejects_empty(self) -> None:
         mod = self._load()

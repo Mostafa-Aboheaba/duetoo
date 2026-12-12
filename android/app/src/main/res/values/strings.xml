@@ -20,4 +20,10 @@
     <string name="cable_debugging">USB debugging is off. Turn it on, allow this Mac, then try the cable again.</string>
     <string name="cable_tunnel">The cable is connected, but Duetoo on the Mac has not opened the tunnel. Open Duetoo from the menu bar and try again.</string>
     <string name="settings">Settings</string>
+    <string name="view_only">View only</string>
+    <string name="view_only_hint">View only — allow control from the Mac menu</string>
+    <string name="pairing_enter_code">Enter this code on your Mac</string>
+    <string name="pairing_waiting">Waiting for Mac…</string>
+    <string name="forget_this_mac">Forget this Mac</string>
+    <string name="forgot_this_mac">Forgot pinned Mac identity</string>
 </resources>

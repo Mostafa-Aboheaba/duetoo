@@ -4,7 +4,7 @@ import XCTest
 final class HandshakeTests: XCTestCase {
     func testHelloRoundTripsBigEndian() throws {
         let hello = HelloMessage(
-            version: 1,
+            version: 2,
             widthPx: 2560,
             heightPx: 1600,
             densityDpi: 280,
@@ -18,7 +18,7 @@ final class HandshakeTests: XCTestCase {
             [UInt8](data),
             [
                 0x48, 0x45, 0x4C, 0x4F,
-                0x00, 0x01,
+                0x00, 0x02,
                 0x0A, 0x00,
                 0x06, 0x40,
                 0x01, 0x18,
@@ -54,9 +54,20 @@ final class HandshakeTests: XCTestCase {
         )
     }
 
-    func testNegotiatePrefersHighProfileAndPixelSize() {
+    func testLegacyV1HelloGetsAuthRequired() {
         let hello = HelloMessage(
             version: 1,
+            widthPx: 1920,
+            heightPx: 1080,
+            densityDpi: 160,
+            profiles: [AvcProfile(profile: 100, level: 40)]
+        )
+        XCTAssertEqual(Handshake.negotiate(hello), .error(code: 2))
+    }
+
+    func testNegotiatePrefersHighProfileAndPixelSize() {
+        let hello = HelloMessage(
+            version: 2,
             widthPx: 2560,
             heightPx: 1600,
             densityDpi: 280,
@@ -71,7 +82,7 @@ final class HandshakeTests: XCTestCase {
         XCTAssertEqual(
             reply,
             .ack(HelloAck(
-                version: 1,
+                version: 2,
                 widthPx: 2560,
                 heightPx: 1600,
                 profile: 100,
@@ -83,7 +94,7 @@ final class HandshakeTests: XCTestCase {
 
     func testEmptyProfileListFallsBackToBaseline() {
         let hello = HelloMessage(
-            version: 1,
+            version: 2,
             widthPx: 1280,
             heightPx: 800,
             densityDpi: 160,
@@ -92,7 +103,7 @@ final class HandshakeTests: XCTestCase {
         XCTAssertEqual(
             Handshake.negotiate(hello),
             .ack(HelloAck(
-                version: 1,
+                version: 2,
                 widthPx: 1280,
                 heightPx: 800,
                 profile: 66,

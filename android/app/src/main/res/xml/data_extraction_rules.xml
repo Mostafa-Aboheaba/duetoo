@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="duetoo_device_v2.xml" />
+        <exclude domain="sharedpref" path="duetoo_pinned_hosts_v2.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="duetoo_device_v2.xml" />
+        <exclude domain="sharedpref" path="duetoo_pinned_hosts_v2.xml" />
+    </device-transfer>
+</data-extraction-rules>

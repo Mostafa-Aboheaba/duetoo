@@ -141,6 +141,15 @@
                     android:textColor="@color/text_muted" />
             </LinearLayout>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/forgetMacButton"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/forget_this_mac"
+                android:textColor="@color/text_muted" />
+
             <TextView
                 android:id="@+id/statusLine"
                 android:layout_width="match_parent"

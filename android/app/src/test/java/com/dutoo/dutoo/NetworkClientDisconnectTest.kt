@@ -1,5 +1,7 @@
 package com.dutoo.dutoo
 
+import com.dutoo.dutoo.protocol.InMemoryHostPinStore
+import com.dutoo.dutoo.protocol.SoftDeviceKeyStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -7,9 +9,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.InputStream
-import java.io.OutputStream
 import java.net.ServerSocket
-import java.net.Socket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -20,21 +20,57 @@ class NetworkClientDisconnectTest {
     fun disconnectCausesServerEofAndIsIdempotent() = runBlocking {
         val server = ServerSocket(0)
         val port = server.localPort
-        val configured = CountDownLatch(1)
+        val helloReceived = CountDownLatch(1)
         val sawEof = CountDownLatch(1)
         val serverFailed = AtomicBoolean(false)
 
-        val acceptThread = startAckThenWaitForEof(server, sawEof, serverFailed)
-        val client = NetworkClient("127.0.0.1:$port")
+        // Spec 012: HACK before Mac authentication aborts the client. This test
+        // only asserts disconnect closes the TCP socket (idempotently).
+        val acceptThread = Thread {
+            try {
+                server.use { listening ->
+                    listening.soTimeout = 5000
+                    listening.accept().use { peer ->
+                        val input = peer.getInputStream()
+                        drainHello(input)
+                        helloReceived.countDown()
+                        val buffer = ByteArray(64)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) {
+                                sawEof.countDown()
+                                break
+                            }
+                        }
+                    }
+                }
+            } catch (error: Exception) {
+                serverFailed.set(true)
+                error.printStackTrace()
+                helloReceived.countDown()
+                sawEof.countDown()
+            }
+        }
+        acceptThread.isDaemon = true
+        acceptThread.start()
+
+        val client = testClient("127.0.0.1:$port")
         val reader = launch(Dispatchers.IO) {
-            client.connect(
-                hello = sampleHello(),
-                onConfigured = { configured.countDown() },
-                onVideoFrame = { }
-            )
+            try {
+                client.connect(
+                    hello = sampleHello(),
+                    onConfigured = { },
+                    onVideoFrame = { }
+                )
+            } catch (_: Exception) {
+                // Disconnect / early close may surface as IOException.
+            }
         }
 
-        assertTrue("handshake should complete", configured.await(5, TimeUnit.SECONDS))
+        assertTrue(
+            "server should receive HELLO",
+            helloReceived.await(5, TimeUnit.SECONDS)
+        )
         assertTrue("server thread should stay healthy", !serverFailed.get())
 
         client.disconnect()
@@ -81,7 +117,7 @@ class NetworkClientDisconnectTest {
         acceptThread.isDaemon = true
         acceptThread.start()
 
-        val client = NetworkClient("127.0.0.1:$port")
+        val client = testClient("127.0.0.1:$port")
         val reader = launch(Dispatchers.IO) {
             try {
                 client.connect(
@@ -98,7 +134,7 @@ class NetworkClientDisconnectTest {
             "server should receive HELLO before ACK",
             helloReceived.await(5, TimeUnit.SECONDS)
         )
-        // Client is blocked in readHandshake(); disconnect must close the
+        // Client is blocked waiting for host frames; disconnect must close the
         // socket without leaking it across a later Activity recreation.
         client.disconnect()
         client.disconnect()
@@ -107,52 +143,20 @@ class NetworkClientDisconnectTest {
         acceptThread.join(5_000)
     }
 
+    private fun testClient(hostAndPort: String): NetworkClient = NetworkClient(
+        hostAndPort = hostAndPort,
+        deviceKeys = SoftDeviceKeyStore(),
+        hostPins = InMemoryHostPinStore(),
+        deviceName = "TestDevice"
+    )
+
     private fun sampleHello(): HelloMessage = HelloMessage(
-        version = 1,
+        version = 2,
         widthPx = 1280,
         heightPx = 720,
         densityDpi = 160,
         profiles = listOf(AvcProfile(100, 31))
     )
-
-    private fun startAckThenWaitForEof(
-        server: ServerSocket,
-        sawEof: CountDownLatch,
-        serverFailed: AtomicBoolean
-    ): Thread {
-        val thread = Thread {
-            try {
-                server.use { listening ->
-                    listening.soTimeout = 5000
-                    listening.accept().use { peer ->
-                        serveHandshakeThenAwaitEof(peer, sawEof)
-                    }
-                }
-            } catch (error: Exception) {
-                serverFailed.set(true)
-                error.printStackTrace()
-                sawEof.countDown()
-            }
-        }
-        thread.isDaemon = true
-        thread.start()
-        return thread
-    }
-
-    private fun serveHandshakeThenAwaitEof(peer: Socket, sawEof: CountDownLatch) {
-        val input = peer.getInputStream()
-        val output = peer.getOutputStream()
-        drainHello(input)
-        writeHackAck(output)
-        val buffer = ByteArray(64)
-        while (true) {
-            val count = input.read(buffer)
-            if (count < 0) {
-                sawEof.countDown()
-                return
-            }
-        }
-    }
 
     private fun drainHello(input: InputStream) {
         val header = ByteArray(13)
@@ -165,20 +169,6 @@ class NetworkClientDisconnectTest {
             if (n < 0) error("EOF in HELLO profiles")
             remaining -= n
         }
-    }
-
-    private fun writeHackAck(output: OutputStream) {
-        val ack = byteArrayOf(
-            0x48, 0x41, 0x43, 0x4B,
-            0x00, 0x01,
-            0x05, 0x00.toByte(),
-            0x02, 0xD0.toByte(),
-            0x64,
-            0x1F,
-            0x3C
-        )
-        output.write(ack)
-        output.flush()
     }
 
     private fun readFully(input: InputStream, buffer: ByteArray) {
